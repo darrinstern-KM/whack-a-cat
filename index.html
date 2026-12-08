@@ -40,7 +40,8 @@
     grid-template-columns: minmax(0, 1fr);
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 16px;
+    padding-top: calc(64px + env(safe-area-inset-top, 0px));   /* clears the Pause / Sound pills */
+    padding-bottom: 16px;
     background: rgba(20, 40, 42, 0.35);
     overflow-y: auto;
   }
@@ -51,6 +52,7 @@
     box-shadow: 0 10px 0 var(--ink);
     padding: 22px 26px 26px;
     max-width: 420px; width: 100%;
+    box-sizing: border-box;
     text-align: center;
     display: grid; gap: 12px;
     grid-template-columns: minmax(0, 1fr);
@@ -70,12 +72,11 @@
   .card h2 { font-size: clamp(38px, 10vw, 54px); }
   .rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 16px; text-align: left; }
   .rules li { display: flex; gap: 10px; align-items: baseline; }
-  .rules b { font-family: var(--display); font-weight: 400; font-size: 20px; min-width: 52px; }
+  .rules b { font-family: var(--display); font-weight: 400; font-size: 20px; min-width: 3em; }
   .good { color: #2e7d3a; }
   .bad { color: #c0392b; }
   .pee { color: #8a6d00; }
   .keys { color: var(--wall); }
-  .power { color: #b8325e; }
   kbd {
     font-family: var(--body); font-weight: 700; font-size: 13px;
     border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 6px;
@@ -94,7 +95,7 @@
   }
   button.play:hover { transform: translateY(-2px); }
   button.play:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-  button:focus-visible { outline: 3px dashed var(--pee); outline-offset: 4px; }
+  button:focus-visible, .save input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .board { display: grid; gap: 4px; text-align: left; }
   .board .board-title { font-size: 22px; color: var(--ink); -webkit-text-stroke: 0; }
   .board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -102,7 +103,7 @@
   .board li:nth-child(odd) { background: rgba(42, 29, 20, 0.05); }
   .board li.me { background: #ffe08a; font-weight: 700; }
   .board li.note { display: block; text-align: center; opacity: 0.75; background: none; }
-  .board .rk { opacity: 0.6; }
+  .board .rk { color: #6b5f54; }
   .board .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .board .sc { font-weight: 700; }
   .save { display: grid; gap: 6px; text-align: left; }
@@ -113,7 +114,7 @@
     font: 600 16px var(--body); color: var(--ink); background: #fff;
     padding: 6px 10px; border: 3px solid var(--ink); border-radius: 10px;
   }
-  .save input:focus-visible { outline: 3px dashed var(--pee); outline-offset: 2px; }
+  .save input:disabled { background: #f1e9dc; color: #7a6d60; }
   .save-btn {
     font-family: var(--display); font-size: 18px;
     background: var(--cat); color: var(--ink);
@@ -122,38 +123,44 @@
   }
   .save-btn:disabled { opacity: 0.5; cursor: default; }
   .save .sub:empty { display: none; }
-  #mute {
-    position: absolute;
+  /* sits above the menu / game-over overlays so Sound always works */
+  #corner {
+    position: absolute; z-index: 3;
     top: calc(12px + env(safe-area-inset-top, 0px));
     right: max(12px, env(safe-area-inset-right, 0px));
+    display: flex; gap: 8px;
+  }
+  .pill {
     font-family: var(--body); font-weight: 700; font-size: 14px;
     background: var(--card); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
     padding: 4px 12px; cursor: pointer;
   }
+  /* keyboard-only hints are noise on touch screens */
+  @media (hover: none), (pointer: coarse) { .fine-only { display: none !important; } }
+  @media (max-width: 420px) { .card { transform: none; padding: 18px 16px 20px; } }
   @media (prefers-reduced-motion: reduce) { .card { transform: none; } }
 </style>
 
 <div id="stage">
   <canvas id="game" aria-label="Whack a Cat game area"></canvas>
-  <button id="mute" type="button" aria-pressed="false">Sound: on</button>
+  <div id="corner">
+    <button class="pill" id="pauseBtn" type="button" hidden>Pause</button>
+    <button class="pill" id="mute" type="button" aria-pressed="false">Sound: on</button>
+  </div>
 
   <div class="overlay" id="menu">
     <div class="card">
       <h1>Whack a Cat</h1>
       <p class="sub">Mr. Biscuits must never touch the floor.</p>
+      <button class="play" id="playBtn" type="button">Play</button>
+      <p class="sub fine-only">or press <kbd>Space</kbd></p>
       <ul class="rules">
         <li><b class="good">Tap</b><span>the cat to bonk it back into the air. Combos score more.</span></li>
         <li><b class="bad">-5</b><span>for every tap that lands on a houseplant.</span></li>
-        <li><b class="pee">Miss</b><span>and the cat walks over and pees on a plant. Whack it on the way to save it.</span></li>
-        <li><b class="good">Cats</b><span>A second cat joins at 100 points and a third at 300. Keep them all up.</span></li>
-        <li><b class="power">Broom</b><span>Sometimes a broom falls. Tap it for 5 seconds of superpowers: a floaty cat, a giant swat, double points and no pee.</span></li>
-        <li><b class="keys">Ads</b><span>Every so often Zorp the alien takes over for a commercial break. Everything freezes until Zorp is done dancing.</span></li>
-        <li><b class="keys">Keys</b><span><kbd>Space</kbd> swats the cat once it drops into the low swat zone. Hold <kbd>←</kbd> <kbd>→</kbd> to aim. <kbd>P</kbd> pauses, <kbd>M</kbd> mutes.</span></li>
+        <li><b class="pee">Miss</b><span>and the cat pees on a plant. One pee kills it; lose all three and it's over.</span></li>
+        <li class="fine-only"><b class="keys">Keys</b><span><kbd>Space</kbd> swats a cat in the low swat zone. Hold <kbd>←</kbd> <kbd>→</kbd> to aim. <kbd>P</kbd> pauses, <kbd>M</kbd> mutes.</span></li>
       </ul>
-      <p class="sub">One pee kills a plant. Lose all three and it's over.</p>
-      <button class="play" id="playBtn" type="button">Play</button>
-      <p class="sub">or press <kbd>Space</kbd></p>
       <div class="board">
         <h2 class="board-title">Top scores</h2>
         <ol id="boardMenu"><li class="note">Loading…</li></ol>
@@ -175,11 +182,13 @@
         </div>
         <p class="sub" id="saveMsg" aria-live="polite"></p>
       </form>
+      <p class="sub" id="lowScore" hidden>Under 1 point. The cats win this round. Score at least 1 to get on the leaderboard.</p>
       <div class="board">
-        <h2 class="board-title">Top 10</h2>
+        <h2 class="board-title">Top scores</h2>
         <ol id="boardOver"><li class="note">Loading…</li></ol>
       </div>
       <button class="play" id="againBtn" type="button">Again!</button>
+      <p class="sub fine-only">or press <kbd>Space</kbd></p>
     </div>
   </div>
 </div>
@@ -191,6 +200,8 @@
   const menuEl = document.getElementById('menu');
   const overEl = document.getElementById('over');
   const muteBtn = document.getElementById('mute');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const C = {
     wall: '#2f6b6e', wallDot: 'rgba(255,255,255,0.06)', base: '#1f4a4c',
@@ -227,14 +238,31 @@
   let broom = null, nextBroom = 0, power = 0;
   // commercial break: every so often the game freezes and Zorp the alien dances
   const AD_TIME = 5;
-  const AD_LINES = [
-    "Zorp's Cat Repellent: now with 40% more zorp.",
-    'Visit beautiful Planet Litterbox!',
-    'Zorp reminds you: water your plants.',
-    'Fake plants. Real peace of mind.',
-    'This break brought to you by brooms.'
-  ];
+  const AD_LINES = {
+    zorp: [
+      "Zorp's Cat Repellent: now with 40% more zorp.",
+      'Visit beautiful Planet Litterbox!',
+      'Zorp reminds you: water your plants.',
+      'Fake plants. Real peace of mind.',
+      'This break brought to you by brooms.'
+    ],
+    dill: [
+      "Dill's Brine Spa: soak your worries away.",
+      'Stay crunchy. Stay calm.',
+      'Dill says: water your plants, not your carpet.',
+      'Pickles: the snack that keeps its cool.'
+    ]
+  };
+  const PICKLE = '#7fae3a', PICKLE_DARK = '#4f7a22';
   let ad = null, nextAd = 0, adGain = null;
+  // a short "Ready…" beat before the first drop, and one-time callouts for things the menu no longer explains
+  let readyT = 0;
+  const taught = new Set();
+  function teach(key, x, y, text) {
+    if (taught.has(key)) return;
+    taught.add(key);
+    float(x, y, text, C.card, 22);
+  }
   const powered = () => power > 0;
 
   try { best = +localStorage.getItem('whackacat-best') || 0; } catch (e) {}
@@ -273,9 +301,12 @@
   }
   function resetSaveForm() {
     scoreSaved = false;
-    saveBtn.disabled = score < 1;
-    nameInput.disabled = score < 1;
-    saveMsg.textContent = score < 1 ? 'Score at least 1 point to get on the leaderboard.' : '';
+    const low = score < 1;
+    document.getElementById('saveForm').hidden = low;
+    document.getElementById('lowScore').hidden = !low;
+    saveBtn.disabled = low;
+    nameInput.disabled = low;
+    saveMsg.textContent = '';
   }
   document.getElementById('saveForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -351,6 +382,7 @@
   }
   const pss = () => noise(1.3, 3200, 0.07, 'bandpass');
   const whiff = () => noise(0.15, 2500, 0.05, 'highpass');
+  const splat = () => noise(0.22, 700, 0.09, 'lowpass');
   function sadTrombone() {
     const a = audio(); if (!a) return;
     [392, 370, 349, 262].forEach((fr, i) => {
@@ -401,6 +433,12 @@
     muteBtn.setAttribute('aria-pressed', String(muted));
   }
   muteBtn.addEventListener('click', () => { toggleMute(); muteBtn.blur(); });
+  function setPaused(v) {
+    paused = v;
+    pauseBtn.textContent = v ? 'Resume' : 'Pause';
+    pauseBtn.setAttribute('aria-pressed', String(v));
+  }
+  pauseBtn.addEventListener('click', () => { setPaused(!paused); pauseBtn.blur(); });
 
   // ---------- layout ----------
   function resize() {
@@ -430,7 +468,7 @@
   }
   function plantHit(p, px, py) {
     const top = groundY - p.h - p.leafH;
-    return px > p.x - p.w * 0.8 && px < p.x + p.w * 0.8 && py > top && py < groundY + 6;
+    return p.hp > 0 && px > p.x - p.w * 0.8 && px < p.x + p.w * 0.8 && py > top && py < groundY + 6;
   }
 
   // ---------- physics helpers ----------
@@ -446,7 +484,7 @@
     c.vx = Math.max(-lim, Math.min(lim, c.vx));
     c.spin = off * 7 + (Math.random() - 0.5) * 6;
     c.squint = 0.35;
-    for (let i = 0; i < (auto ? 4 : 10); i++) {
+    for (let i = 0; i < (calm.matches ? 2 : auto ? 4 : 10); i++) {
       parts.push({
         x: c.x, y: c.y, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.8) * 260,
         life: 0.6 + Math.random() * 0.4, size: 3 + Math.random() * 4,
@@ -466,26 +504,28 @@
   function start() {
     if (state === 'play') return;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    paused = false;
+    setPaused(false);
     audio();
     score = 0; combo = 0; whacks = 0; saves = 0;
     parts.length = 0; texts.length = 0;
     cats = [makeCat(0)];
     newPlants(); resetCat(cats[0]);
     broom = null; power = 0; nextBroom = time + 8 + Math.random() * 8;
-    ad = null; stopJingle(); nextAd = time + 30 + Math.random() * 15;
+    ad = null; stopJingle(); nextAd = time + 60 + Math.random() * 20;   // breaks only once a run gets long
+    readyT = 1.5;
     state = 'play';
-    menuEl.hidden = true; overEl.hidden = true;
+    menuEl.hidden = true; overEl.hidden = true; pauseBtn.hidden = false;
     meow();
   }
   function gameOver() {
     state = 'over'; overAt = time;
+    setPaused(false); pauseBtn.hidden = true;
     broom = null; power = 0;
     ad = null; stopJingle();
     cats.forEach(c => { c.mode = 'air'; });
     if (score > best) { best = score; try { localStorage.setItem('whackacat-best', best); } catch (e) {} }
     document.getElementById('finalScore').textContent = score + (score === 1 ? ' point' : ' points');
-    document.getElementById('bestLine').textContent = 'Best: ' + best + ' · Plants saved mid-stroll: ' + saves;
+    document.getElementById('bestLine').textContent = 'Best: ' + best + (saves ? ' · Plants saved mid-stroll: ' + saves : '');
     const lines = [
       'Your apartment now smells like a litter box.',
       'The ficus did not deserve this.',
@@ -496,7 +536,6 @@
     resetSaveForm();
     overEl.hidden = false;
     loadBoard();
-    if (score >= 1 && matchMedia('(pointer: fine)').matches) nameInput.focus();
     sadTrombone();
   }
   function pickTarget(c) {
@@ -514,7 +553,7 @@
     c.mode = 'walk';
     c.y = groundY - R * 0.95; c.vx = 0; c.vy = 0; c.rot = 0; c.spin = 0;
     combo = 0;
-    float(c.x, c.y - R * 1.6, 'Uh oh...', C.pee, 30);
+    float(c.x, c.y - R * 1.8, 'MISSED! Uh oh...', C.pee, 30);
   }
   function addCat() {
     const c = makeCat(cats.length);
@@ -522,20 +561,26 @@
     c.vx = (Math.random() - 0.5) * W * 0.2; c.vy = 0; c.spin = 3;
     cats.push(c);
     float(W / 2, H * 0.32, c.look.name + ' joins in!', C.pee, 40);
+    teach('cats', W / 2, H * 0.32 + 40, 'Keep them all in the air!');
     meow();
   }
 
   function startAd() {
-    ad = { t: 0, line: AD_LINES[Math.floor(Math.random() * AD_LINES.length)] };
+    const who = Math.random() < 0.5 ? 'zorp' : 'dill';
+    const lines = AD_LINES[who];
+    // a saucer flies over and its cat pilot lobs pickles at the screen
+    ad = { t: 0, who, line: lines[Math.floor(Math.random() * lines.length)], pickles: [], nextToss: 0.8 };
     keys.left = keys.right = false;
     adJingle();
   }
   function endAd() {
     ad = null; stopJingle();
-    nextAd = time + 50 + Math.random() * 30;
+    nextAd = time + 90 + Math.random() * 30;
     float(W / 2, H * 0.35, 'Back to the cats!', C.card, 34);
   }
   // only break in while every cat is in the air and on its way up, so nobody gets dropped by it
+  const TOSS_TIME = 0.6;
+  const saucerAt = t => ({ x: -W * 0.2 + (t / AD_TIME) * W * 1.4, y: H * 0.3 + Math.sin(t * 3) * H * 0.015 });
   const adSafe = () => state === 'play' && cats.every(c => c.mode === 'air' && c.vy < 0);
 
   // ---------- input ----------
@@ -562,10 +607,11 @@
       vy: H * 0.2, rot: (Math.random() - 0.5) * 0.6, spin: (Math.random() < 0.5 ? -1 : 1) * 1.2,
       sway: Math.random() * 6, fade: 0
     };
+    teach('broom', broom.x, H * 0.18, 'Tap the falling broom!');
   }
   const broomHit = (px, py) => broom && !broom.fade && Math.hypot(px - broom.x, py - broom.y) <= R * 1.7;
   function grabBroom() {
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < (calm.matches ? 4 : 18); i++) {
       parts.push({
         x: broom.x, y: broom.y, vx: (Math.random() - 0.5) * 420, vy: (Math.random() - 0.7) * 420,
         life: 0.7 + Math.random() * 0.5, size: 3 + Math.random() * 4,
@@ -573,6 +619,7 @@
       });
     }
     float(broom.x, broom.y - R, 'BROOM POWER!', '#ffb3cf', 38);
+    teach('power', broom.x, broom.y + R * 0.4, '5 sec: floaty cats, big swats, double points');
     broom = null;
     power = POWER_TIME;
     nextBroom = time + POWER_TIME + 10 + Math.random() * 12;
@@ -581,7 +628,7 @@
 
   const zoneTop = () => groundY - H * 0.42;
   function keySwat() {
-    if (swatCool > 0) return;
+    if (swatCool > 0 || readyT > 0) return;
     swatCool = 0.25;
     let grabbed = false;
     if (broom && !broom.fade && broom.y > zoneTop()) { grabBroom(); grabbed = true; }
@@ -610,7 +657,7 @@
       }
       return;
     }
-    if (isKey(e, 'p', 'Escape')) { paused = !paused; return; }
+    if (isKey(e, 'p', 'Escape')) { setPaused(!paused); return; }
     if (ad) {
       if (isKey(e, ' ', 'Enter', 'ArrowUp', 'w')) { e.preventDefault(); if (!e.repeat && ad.t > 1) endAd(); }
       return;
@@ -626,14 +673,17 @@
     if (isKey(e, 'ArrowLeft', 'a')) keys.left = false;
     if (isKey(e, 'ArrowRight', 'd')) keys.right = false;
   });
-  window.addEventListener('blur', () => { keys.left = keys.right = false; });
+  // stepping away pauses the game, so it never resumes mid-fall behind your back
+  const autoPause = () => { keys.left = keys.right = false; if (state === 'play') setPaused(true); };
+  window.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
     usingKeys = false;
-    if (paused) { paused = false; return; }
+    if (paused) { setPaused(false); return; }
     if (ad) { if (ad.t > 1) endAd(); return; }
-    if (state !== 'play') return;
+    if (state !== 'play' || readyT > 0) return;
     const b = cv.getBoundingClientRect();
     const px = e.clientX - b.left, py = e.clientY - b.top;
     if (broomHit(px, py)) { grabBroom(); return; }
@@ -644,6 +694,7 @@
       if (canWhack(c) && d <= reach && d < hd) { hit = c; hd = d; }
     });
     if (hit) { whackCat(hit, px, py); return; }
+    if (cats.some(c => Math.hypot(px - c.x, py - c.y) <= reach)) { whiff(); return; }   // a peeing cat overlaps its plant
     for (const p of plants) {
       if (plantHit(p, px, py)) {
         if (powered()) { p.shake = 0.3; whiff(); return; }
@@ -683,7 +734,6 @@
         launch(c, c.x + (Math.random() - 0.5) * R, true);
       } else if (c.y + R >= groundY) {
         c.y = groundY - R;
-        float(c.x, groundY - R * 2.4, 'MISSED!', C.bad, 34);
         beginPee(c);
       }
       if (c.mode === 'air') c.rot = c.rot % (Math.PI * 2);
@@ -725,7 +775,23 @@
     time += dt;
     if (ad) {
       ad.t += dt;
+      if (ad.t >= ad.nextToss && ad.t < AD_TIME - 0.9) {
+        const sp = saucerAt(ad.t);
+        ad.pickles.push({
+          t0: ad.t, sx: sp.x, sy: sp.y + R * 0.6,
+          tx: W * (0.12 + Math.random() * 0.76), ty: H * (0.3 + Math.random() * 0.45),
+          spin: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 4),
+          blobs: Array.from({ length: 7 }, (_, i) => [i / 7 * Math.PI * 2 + Math.random() * 0.5, 0.6 + Math.random() * 0.5])
+        });
+        ad.nextToss = ad.t + 0.5 + Math.random() * 0.3;
+      }
+      for (const pk of ad.pickles) if (!pk.splat && ad.t - pk.t0 >= TOSS_TIME) { pk.splat = true; splat(); }
       if (ad.t >= AD_TIME) endAd();
+      return;
+    }
+    if (state === 'play' && readyT > 0) {
+      readyT -= dt;
+      if (readyT <= 0) float(W / 2, H * 0.4, 'Go!', '#8ff09a', 48);
       return;
     }
     if (time >= nextAd && adSafe()) { startAd(); return; }
@@ -735,7 +801,7 @@
       power = Math.max(0, power - dt);
       if (power === 0 && state === 'play') float(W / 2, H * 0.3, 'Power gone!', C.card, 30);
       const sc = cats[Math.floor(Math.random() * cats.length)];
-      if (Math.random() < dt * 30 * cats.length) parts.push({
+      if (!calm.matches && Math.random() < dt * 30 * cats.length) parts.push({
         x: sc.x + (Math.random() - 0.5) * R * 2, y: sc.y + (Math.random() - 0.5) * R * 2,
         vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 60, life: 0.6, size: 2 + Math.random() * 3,
         color: Math.random() < 0.5 ? C.pee : '#ff7aa8'
@@ -800,7 +866,7 @@
   }
 
   function drawPlant(p) {
-    const sx = p.shake ? Math.sin(time * 50) * p.shake * 10 : 0;
+    const sx = p.shake && !calm.matches ? Math.sin(time * 50) * p.shake * 10 : 0;
     const x = p.x + sx, base = groundY + 4;
     if (p.puddle > 0) {
       ctx.fillStyle = 'rgba(244,210,60,0.75)';
@@ -977,13 +1043,14 @@
     }
   }
 
-  function drawAlien(x, y, s, t) {
-    // Zorp: a lime blob with three eyes and springy antennae, dancing to the jingle
+  function drawAlien(x, y, s, t, who) {
+    // Zorp (a lime blob with three eyes and antennae) or Dill (a tall pickle) dancing to the jingle
+    const dill = who === 'dill';
     const beat = t * Math.PI * 2 * 2.5;           // 150 bpm
     const bob = Math.abs(Math.sin(beat / 2)) * s * 0.18;
     const sway = Math.sin(beat / 4) * 0.18;
     const step = Math.sin(beat / 2);
-    const body = '#9be15d', bodyDark = '#5fa83a', ink = C.ink;
+    const body = dill ? PICKLE : '#9be15d', bodyDark = dill ? PICKLE_DARK : '#5fa83a', ink = C.ink;
     ctx.save();
     ctx.translate(x, y);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -1011,8 +1078,14 @@
       ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(hx, hy, s * 0.17, 0, 7); ctx.fill();
       ctx.fillStyle = body; ctx.beginPath(); ctx.arc(hx, hy, s * 0.11, 0, 7); ctx.fill();
     });
-    // antennae (springy)
-    [-1, 1].forEach(side => {
+    // antennae (springy) for Zorp, a dill sprig for Dill
+    if (dill) {
+      ctx.strokeStyle = PICKLE_DARK; ctx.lineWidth = s * 0.07;
+      [-0.5, 0, 0.5].forEach(a => {
+        const wob = Math.sin(beat + a * 3) * 0.15;
+        ctx.beginPath(); ctx.moveTo(0, -s * 1.2); ctx.lineTo(Math.sin(a + wob) * s * 0.5, -s * 1.2 - Math.cos(a + wob) * s * 0.5); ctx.stroke();
+      });
+    } else [-1, 1].forEach(side => {
       const wob = Math.sin(beat + side) * s * 0.15;
       const tx = side * s * 0.45 + wob, ty = -s * 1.55;
       ctx.strokeStyle = ink; ctx.lineWidth = s * 0.08;
@@ -1022,13 +1095,16 @@
     });
     // body: a squashy blob
     const sq = 1 + Math.sin(beat) * 0.04;
-    ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.92 * sq, s * 1.0 / sq, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.84 * sq, s * 0.92 / sq, 0, 0, 7); ctx.fill();
+    const bw = dill ? 0.66 : 0.92, bh = dill ? 1.25 : 1.0;   // Dill is tall and thin
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(0, 0, s * bw * sq, s * bh / sq, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 0, s * (bw - 0.08) * sq, s * (bh - 0.08) / sq, 0, 0, 7); ctx.fill();
     ctx.fillStyle = bodyDark;
-    [[-0.45, 0.45, 0.1], [0.5, 0.2, 0.08], [0.2, 0.62, 0.06]].forEach(([sx, sy, r]) => { ctx.beginPath(); ctx.arc(sx * s, sy * s, r * s, 0, 7); ctx.fill(); });
+    (dill ? [[-0.35, 0.3, 0.07], [0.3, 0.55, 0.07], [-0.2, 0.8, 0.06], [0.35, -0.75, 0.06], [-0.4, -0.9, 0.05], [0.1, 0.95, 0.05]]
+          : [[-0.45, 0.45, 0.1], [0.5, 0.2, 0.08], [0.2, 0.62, 0.06]])
+      .forEach(([sx, sy, r]) => { ctx.beginPath(); ctx.arc(sx * s, sy * s, r * s, 0, 7); ctx.fill(); });
     // three eyes, blinking now and then
     const blink = (t % 1.6) < 0.1;
-    [[-0.38, -0.32, 0.2], [0.38, -0.32, 0.2], [0, -0.62, 0.15]].forEach(([ex, ey, er], i) => {
+    (dill ? [[-0.24, -0.42, 0.17], [0.24, -0.42, 0.17]] : [[-0.38, -0.32, 0.2], [0.38, -0.32, 0.2], [0, -0.62, 0.15]]).forEach(([ex, ey, er], i) => {
       ex *= s; ey *= s; er *= s;
       if (blink) { ctx.strokeStyle = ink; ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(ex - er, ey); ctx.lineTo(ex + er, ey); ctx.stroke(); return; }
       ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(ex, ey, er + s * 0.05, 0, 7); ctx.fill();
@@ -1038,10 +1114,61 @@
     });
     // big grin
     ctx.fillStyle = ink;
-    ctx.beginPath(); ctx.arc(0, s * 0.05, s * 0.38, 0.15 * Math.PI, 0.85 * Math.PI); ctx.closePath(); ctx.fill();
+    const gr = dill ? 0.28 : 0.38;
+    ctx.beginPath(); ctx.arc(0, s * 0.05, s * gr, 0.15 * Math.PI, 0.85 * Math.PI); ctx.closePath(); ctx.fill();
     ctx.fillStyle = C.flower;
-    ctx.beginPath(); ctx.ellipse(0, s * 0.33, s * 0.14, s * 0.07, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, s * (0.05 + gr * 0.75), s * gr * 0.37, s * 0.07, 0, 0, 7); ctx.fill();
     ctx.restore();
+  }
+
+  // a small pickle, used for the tossed ones
+  function drawPickle(x, y, len, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(0, 0, len * 0.5, len * 0.22, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = PICKLE; ctx.beginPath(); ctx.ellipse(0, 0, len * 0.46, len * 0.18, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = PICKLE_DARK;
+    [-0.25, 0, 0.25].forEach((bx, i) => { ctx.beginPath(); ctx.arc(bx * len, (i % 2 ? -0.06 : 0.06) * len, len * 0.04, 0, 7); ctx.fill(); });
+    ctx.restore();
+  }
+
+  function drawSaucer(t) {
+    const { x, y } = saucerAt(t), k = Math.min(W, H) * 0.0011 + 0.25;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(Math.sin(t * 2) * 0.06);
+    // glass dome with Mr. Biscuits at the controls
+    ctx.fillStyle = 'rgba(191,230,245,0.35)';
+    ctx.beginPath(); ctx.arc(0, -R * 0.2, R * 1.35, Math.PI, 0); ctx.fill();
+    drawCat(Object.assign(makeCat(0), { x: 0, y: -R * 0.35, face: 1, squint: (t % 0.55) < 0.12 ? 0.1 : 0 }));
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, -R * 0.2, R * 1.35, Math.PI, 0); ctx.stroke();
+    // the disc, with blinking lights
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(0, R * 0.25, R * 2.5, R * 0.62, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b9c3cc'; ctx.beginPath(); ctx.ellipse(0, R * 0.2, R * 2.38, R * 0.5, 0, 0, 7); ctx.fill();
+    [-1.6, -0.8, 0, 0.8, 1.6].forEach((lx, i) => {
+      ctx.fillStyle = Math.floor(t * 6 + i) % 2 && !calm.matches ? C.pee : C.flower;
+      ctx.beginPath(); ctx.arc(lx * R, R * 0.32, R * 0.14, 0, 7); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawTossed(t) {
+    for (const pk of ad.pickles) {
+      const a = Math.min(1, (t - pk.t0) / TOSS_TIME);
+      if (a < 1) {
+        // flying at you: grows as it comes closer
+        const e = a * a;
+        drawPickle(pk.sx + (pk.tx - pk.sx) * a, pk.sy + (pk.ty - pk.sy) * e, R * (0.5 + 2 * e), calm.matches ? 0.4 : (t - pk.t0) * pk.spin);
+        continue;
+      }
+      // splat on the screen, fading as the break ends
+      const r = R * 1.1;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (AD_TIME - t) / 0.6));
+      ctx.fillStyle = PICKLE;
+      ctx.beginPath(); ctx.arc(pk.tx, pk.ty, r * 0.75, 0, 7); ctx.fill();
+      for (const [ang, d] of pk.blobs) { ctx.beginPath(); ctx.arc(pk.tx + Math.cos(ang) * r * d, pk.ty + Math.sin(ang) * r * d, r * 0.3, 0, 7); ctx.fill(); }
+      ctx.fillStyle = PICKLE_DARK;
+      ctx.beginPath(); ctx.arc(pk.tx - r * 0.2, pk.ty - r * 0.15, r * 0.12, 0, 7); ctx.arc(pk.tx + r * 0.25, pk.ty + r * 0.1, r * 0.1, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   }
 
   function drawAd() {
@@ -1050,7 +1177,7 @@
     ctx.fillStyle = 'rgba(20,40,42,0.82)'; ctx.fillRect(0, 0, W, H);
     const cx = W / 2, cy = H * 0.52, rays = 16, rr = Math.hypot(W, H);
     const cols = [C.pee, C.flower, C.sky, '#8ff09a'];
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.6);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(calm.matches ? 0 : t * 0.6);
     ctx.globalAlpha = 0.18;
     for (let i = 0; i < rays; i++) {
       ctx.fillStyle = cols[i % cols.length];
@@ -1062,15 +1189,17 @@
     // sparkles
     for (let i = 0; i < 14; i++) {
       const sx = (i * 137 % 100) / 100 * W, sy = ((i * 61 + t * 40) % 100) / 100 * H;
-      ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 6 + i);
+      ctx.globalAlpha = calm.matches ? 0.7 : 0.5 + 0.5 * Math.sin(t * 6 + i);
       ctx.fillStyle = cols[i % cols.length];
       ctx.beginPath(); ctx.arc(sx, sy, 3, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    const s = Math.min(W, H) * 0.13;
+    const s = Math.min(W, H) * 0.11;
     const slide = Math.min(1, t * 3);                // slides in from the left
-    drawAlien(cx - (1 - slide) * W * 0.7, cy, s, t);
+    drawSaucer(t);
+    drawAlien(cx - (1 - slide) * W * 0.7, H * 0.6, s, t, ad.who);
+    drawTossed(t);
 
     const text = (txt, y, size, fill) => {
       ctx.font = `${size}px Chewy, "Comic Sans MS", sans-serif`;
@@ -1098,16 +1227,18 @@
       ctx.lineWidth = size * 0.18; ctx.strokeStyle = C.ink; ctx.strokeText(txt, x, y);
       ctx.fillStyle = fill; ctx.fillText(txt, x, y);
     };
-    if (state === 'menu') return;
+    if (state !== 'play') return;   // the game-over card shows the final score itself
     outline(String(score), pad, pad, 46, score < 0 ? C.bad : C.card);
-    outline('best ' + best, pad, pad + 50, 20, C.pee);
-    if (combo >= 2) outline('combo x' + combo, pad, pad + 74, 22, '#8ff09a');
+    // everything stacks down the left so the top-right corner stays free for the Pause / Sound pills
     const alive = plants.filter(p => p.hp > 0).length;
-    outline('plants ' + alive + '/' + NPLANTS, W / 2, pad, 24, C.card, 'center');
+    outline('plants ' + alive + '/' + NPLANTS, pad, pad + 50, 22, alive === 1 ? C.bad : C.card);
+    outline('best ' + best, pad, pad + 76, 20, C.pee);
+    let ly = pad + 100;
+    if (combo >= 2) { outline('combo x' + combo, pad, ly, 22, '#8ff09a'); ly += 26; }
     const nextAt = CAT_AT[cats.length - 1];
-    outline(cats.length + (cats.length === 1 ? ' cat' : ' cats') + (nextAt ? ' · next at ' + nextAt : ''), W - pad, pad + 40, 18, C.card, 'right');
+    outline(cats.length + (cats.length === 1 ? ' cat' : ' cats') + (nextAt ? ' · next at ' + nextAt : ''), pad, ly, 18, C.card);
     if (powered()) {
-      const bw = Math.min(220, W * 0.5), bx = W / 2 - bw / 2, by = pad + 34;
+      const bw = Math.min(220, W * 0.5), bx = W / 2 - bw / 2, by = pad + 48;
       outline('BROOM POWER x2', W / 2, by, 20, '#ffb3cf', 'center');
       ctx.fillStyle = C.ink; ctx.fillRect(bx - 3, by + 25, bw + 6, 14);
       ctx.fillStyle = '#b8325e'; ctx.fillRect(bx, by + 28, bw, 8);
@@ -1165,6 +1296,12 @@
     });
     ctx.globalAlpha = 1;
     drawHUD();
+    if (state === 'play' && readyT > 0) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '56px Chewy, "Comic Sans MS", sans-serif';
+      ctx.lineWidth = 10; ctx.strokeStyle = C.ink; ctx.strokeText('Ready…', W / 2, H * 0.42);
+      ctx.fillStyle = C.pee; ctx.fillText('Ready…', W / 2, H * 0.42);
+    }
     if (ad) drawAd();
     if (paused) {
       ctx.fillStyle = 'rgba(20,40,42,0.5)'; ctx.fillRect(0, 0, W, H);
@@ -1173,7 +1310,7 @@
       ctx.lineWidth = 10; ctx.strokeStyle = C.ink; ctx.strokeText('Paused', W / 2, H * 0.42);
       ctx.fillStyle = C.cat; ctx.fillText('Paused', W / 2, H * 0.42);
       ctx.font = '22px Chewy, "Comic Sans MS", sans-serif';
-      ctx.fillStyle = C.card; ctx.fillText('Press P or tap to keep going', W / 2, H * 0.42 + 50);
+      ctx.fillStyle = C.card; ctx.fillText(usingKeys ? 'Press P to keep going' : 'Tap to keep going', W / 2, H * 0.42 + 50);
     }
   }
 
