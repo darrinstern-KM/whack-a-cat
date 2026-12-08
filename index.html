@@ -658,7 +658,7 @@
     if (state === 'menu' || state === 'over') {
       if (isKey(e, ' ', 'Enter')) {
         e.preventDefault();
-        if (!e.repeat && (state === 'menu' || time - overAt > 0.8)) start();
+        if (!e.repeat && (state === 'menu' || time - overAt > 1.5)) start();
       }
       return;
     }
