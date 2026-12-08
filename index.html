@@ -209,7 +209,8 @@
     floor: '#8a5a3b', plank: '#74492e', cat: '#f29a3c', catDark: '#c96f1c',
     belly: '#ffe7c7', ink: '#2a1d14', pot: '#c8643b', potRim: '#a94f2b',
     leaf: '#3fa34d', leafDark: '#2e7d3a', droop: '#9a9a3a', dead: '#7a5a32',
-    pee: '#f4d23c', sky: '#bfe6f5', card: '#fff8ec', flower: '#ff7aa8', bad: '#e2453c'
+    pee: '#f4d23c', sky: '#bfe6f5', card: '#fff8ec', flower: '#ff7aa8', bad: '#e2453c',
+    mint: '#8ff09a', pink: '#ffb3cf', berry: '#b8325e'
   };
 
   let W = 0, H = 0, groundY = 0, R = 30;
@@ -590,7 +591,7 @@
   function whackCat(c, px, py) {
     if (c.mode === 'walk') {
       c.mode = 'air'; saves++; score += 3;
-      float(px, py - 30, 'Plant saved! +3', '#8ff09a', 30);
+      float(px, py - 30, 'Plant saved! +3', C.mint, 30);
     }
     combo++; whacks++;
     const pts = (1 + Math.floor(combo / 5)) * (powered() ? 2 : 1);
@@ -616,11 +617,11 @@
       parts.push({
         x: broom.x, y: broom.y, vx: (Math.random() - 0.5) * 420, vy: (Math.random() - 0.7) * 420,
         life: 0.7 + Math.random() * 0.5, size: 3 + Math.random() * 4,
-        color: Math.random() < 0.5 ? C.pee : '#ff7aa8'
+        color: Math.random() < 0.5 ? C.pee : C.flower
       });
     }
-    float(broom.x, broom.y - R, 'BROOM POWER!', '#ffb3cf', 38);
-    teach('power', broom.x, broom.y + R * 0.4, '5 sec: floaty cats, big swats, double points');
+    float(broom.x, broom.y - R, 'BROOM POWER!', C.pink, 38);
+    teach('power', W / 2, broom.y + R * 0.4, 'Floaty cats, big swats, x2 points!');
     broom = null;
     power = POWER_TIME;
     nextBroom = time + POWER_TIME + 10 + Math.random() * 12;
@@ -730,7 +731,7 @@
       } else if (c.y + R >= groundY && powered()) {
         // the broom sweeps the cat back up: no pee while powered
         c.y = groundY - R;
-        float(c.x, groundY - R * 2.2, 'SWEPT!', '#ffb3cf', 30);
+        float(c.x, groundY - R * 2.2, 'SWEPT!', C.pink, 30);
         combo = 0;
         launch(c, c.x + (Math.random() - 0.5) * R, true);
       } else if (c.y + R >= groundY) {
@@ -792,7 +793,7 @@
     }
     if (state === 'play' && readyT > 0) {
       readyT -= dt;
-      if (readyT <= 0) float(W / 2, H * 0.4, 'Go!', '#8ff09a', 48);
+      if (readyT <= 0) float(W / 2, H * 0.4, 'Go!', C.mint, 48);
       return;
     }
     if (time >= nextAd && adSafe()) { startAd(); return; }
@@ -805,7 +806,7 @@
       if (!calm.matches && Math.random() < dt * 30 * cats.length) parts.push({
         x: sc.x + (Math.random() - 0.5) * R * 2, y: sc.y + (Math.random() - 0.5) * R * 2,
         vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 60, life: 0.6, size: 2 + Math.random() * 3,
-        color: Math.random() < 0.5 ? C.pee : '#ff7aa8'
+        color: Math.random() < 0.5 ? C.pee : C.flower
       });
     }
     if (state === 'play') {
@@ -841,6 +842,16 @@
   }
 
   // ---------- drawing ----------
+  const FONT = 'Chewy, "Comic Sans MS", sans-serif';
+  // ink-outlined cartoon text, shrunk to fit the screen width when it would overflow
+  function label(txt, x, y, size, fill, align = 'center', base = 'middle') {
+    ctx.font = `${size}px ${FONT}`;
+    const fit = (W - 32) / ctx.measureText(txt).width;
+    if (fit < 1) { size = Math.floor(size * fit); ctx.font = `${size}px ${FONT}`; }
+    ctx.textAlign = align; ctx.textBaseline = base; ctx.lineJoin = 'round';
+    ctx.lineWidth = size * 0.2; ctx.strokeStyle = C.ink; ctx.strokeText(txt, x, y);
+    ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+  }
   function drawRoom() {
     ctx.fillStyle = C.wall; ctx.fillRect(0, 0, W, groundY);
     ctx.fillStyle = C.wallDot;
@@ -901,7 +912,7 @@
     ctx.fillStyle = C.potRim;
     ctx.fillRect(x - p.w * 0.56, stemY - 2, p.w * 1.12, p.h * 0.22);
     if (p.hp === 0) {
-      ctx.fillStyle = C.card; ctx.font = `${Math.round(p.w * 0.28)}px ${'Chewy'}, sans-serif`;
+      ctx.fillStyle = C.card; ctx.font = `${Math.round(p.w * 0.28)}px ${FONT}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('RIP', x, stemY + p.h * 0.55);
     }
@@ -1008,7 +1019,7 @@
     ctx.lineWidth = R * 0.04; ctx.strokeStyle = '#c9952a';
     for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * bw * 0.4, bt + R * 0.25); ctx.lineTo(i * fw * 0.42, bb - R * 0.05); ctx.stroke(); }
     // band
-    ctx.fillStyle = '#b8325e'; ctx.strokeStyle = C.ink; ctx.lineWidth = R * 0.06;
+    ctx.fillStyle = C.berry; ctx.strokeStyle = C.ink; ctx.lineWidth = R * 0.06;
     ctx.beginPath(); ctx.rect(-bw * 1.05, bt - R * 0.05, bw * 2.1, R * 0.28); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
@@ -1019,7 +1030,7 @@
     const pulse = 1 + Math.sin(time * 10) * 0.06;
     ctx.save();
     ctx.globalAlpha = 0.35 * fade;
-    ctx.fillStyle = '#ffb3cf';
+    ctx.fillStyle = C.pink;
     ctx.beginPath(); ctx.arc(c.x, c.y, R * 1.7 * pulse, 0, 7); ctx.fill();
     ctx.globalAlpha = 0.6 * fade;
     ctx.strokeStyle = C.pee; ctx.lineWidth = 3; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -time * 60;
@@ -1177,7 +1188,7 @@
     // disco backdrop: slowly turning rays
     ctx.fillStyle = 'rgba(20,40,42,0.82)'; ctx.fillRect(0, 0, W, H);
     const cx = W / 2, cy = H * 0.52, rays = 16, rr = Math.hypot(W, H);
-    const cols = [C.pee, C.flower, C.sky, '#8ff09a'];
+    const cols = [C.pee, C.flower, C.sky, C.mint];
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(calm.matches ? 0 : t * 0.6);
     ctx.globalAlpha = 0.18;
     for (let i = 0; i < rays; i++) {
@@ -1202,14 +1213,7 @@
     drawAlien(cx - (1 - slide) * W * 0.7, H * 0.6, s, t, ad.who);
     drawTossed(t);
 
-    const text = (txt, y, size, fill) => {
-      ctx.font = `${size}px Chewy, "Comic Sans MS", sans-serif`;
-      const fit = (W - 32) / ctx.measureText(txt).width;   // shrink long lines to fit phone screens
-      if (fit < 1) { size = Math.floor(size * fit); ctx.font = `${size}px Chewy, "Comic Sans MS", sans-serif`; }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.2; ctx.strokeStyle = C.ink; ctx.strokeText(txt, cx, y);
-      ctx.fillStyle = fill; ctx.fillText(txt, cx, y);
-    };
+    const text = (txt, y, size, fill) => label(txt, cx, y, size, fill);
     const big = Math.min(54, W * 0.11);
     text('COMMERCIAL BREAK', H * 0.12, big, C.pee);
     text(ad.line, H * 0.12 + big * 0.95, Math.min(24, W * 0.052), C.card);
@@ -1219,15 +1223,8 @@
   }
 
   function drawHUD() {
-    ctx.textBaseline = 'top';
     const pad = 16;
-    ctx.lineJoin = 'round';
-    const outline = (txt, x, y, size, fill, align) => {
-      ctx.font = `${size}px Chewy, "Comic Sans MS", sans-serif`;
-      ctx.textAlign = align || 'left';
-      ctx.lineWidth = size * 0.18; ctx.strokeStyle = C.ink; ctx.strokeText(txt, x, y);
-      ctx.fillStyle = fill; ctx.fillText(txt, x, y);
-    };
+    const outline = (txt, x, y, size, fill, align = 'left') => label(txt, x, y, size, fill, align, 'top');
     if (state !== 'play') return;   // the game-over card shows the final score itself
     outline(String(score), pad, pad, 46, score < 0 ? C.bad : C.card);
     // everything stacks down the left so the top-right corner stays free for the Pause / Sound pills
@@ -1235,14 +1232,14 @@
     outline('plants ' + alive + '/' + NPLANTS, pad, pad + 50, 22, alive === 1 ? C.bad : C.card);
     outline('best ' + best, pad, pad + 76, 20, C.pee);
     let ly = pad + 100;
-    if (combo >= 2) { outline('combo x' + combo, pad, ly, 22, '#8ff09a'); ly += 26; }
+    if (combo >= 2) { outline('combo x' + combo, pad, ly, 22, C.mint); ly += 26; }
     const nextAt = CAT_AT[cats.length - 1];
     outline(cats.length + (cats.length === 1 ? ' cat' : ' cats') + (nextAt ? ' · next at ' + nextAt : ''), pad, ly, 18, C.card);
     if (powered()) {
       const bw = Math.min(220, W * 0.5), bx = W / 2 - bw / 2, by = pad + 48;
-      outline('BROOM POWER x2', W / 2, by, 20, '#ffb3cf', 'center');
+      outline('BROOM POWER x2', W / 2, by, 20, C.pink, 'center');
       ctx.fillStyle = C.ink; ctx.fillRect(bx - 3, by + 25, bw + 6, 14);
-      ctx.fillStyle = '#b8325e'; ctx.fillRect(bx, by + 28, bw, 8);
+      ctx.fillStyle = C.berry; ctx.fillRect(bx, by + 28, bw, 8);
       ctx.fillStyle = C.pee; ctx.fillRect(bx, by + 28, bw * power / POWER_TIME, 8);
     }
   }
@@ -1252,11 +1249,11 @@
     const zt = zoneTop(), inZone = cats.some(inSwatZone);
     ctx.fillStyle = inZone ? 'rgba(143,240,154,0.10)' : 'rgba(255,255,255,0.05)';
     ctx.fillRect(0, zt, W, groundY - zt);
-    ctx.strokeStyle = inZone ? '#8ff09a' : 'rgba(255,248,236,0.5)';
+    ctx.strokeStyle = inZone ? C.mint : 'rgba(255,248,236,0.5)';
     ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
     ctx.beginPath(); ctx.moveTo(0, zt); ctx.lineTo(W, zt); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = '16px Chewy, "Comic Sans MS", sans-serif';
+    ctx.font = `16px ${FONT}`;
     ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     ctx.fillStyle = ctx.strokeStyle;
     ctx.fillText(inZone ? 'SWAT NOW (Space)' : 'swat zone', 16, zt - 4);
@@ -1290,28 +1287,16 @@
     ctx.globalAlpha = 1;
     texts.forEach(t => {
       ctx.globalAlpha = Math.max(0, Math.min(1, t.life * 1.5));
-      ctx.font = `${t.size}px Chewy, "Comic Sans MS", sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = t.size * 0.2; ctx.strokeStyle = C.ink; ctx.strokeText(t.text, t.x, t.y);
-      ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
+      label(t.text, t.x, t.y, t.size, t.color);
     });
     ctx.globalAlpha = 1;
     drawHUD();
-    if (state === 'play' && readyT > 0) {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '56px Chewy, "Comic Sans MS", sans-serif';
-      ctx.lineWidth = 10; ctx.strokeStyle = C.ink; ctx.strokeText('Ready…', W / 2, H * 0.42);
-      ctx.fillStyle = C.pee; ctx.fillText('Ready…', W / 2, H * 0.42);
-    }
+    if (state === 'play' && readyT > 0) label('Ready…', W / 2, H * 0.42, 56, C.pee);
     if (ad) drawAd();
     if (paused) {
       ctx.fillStyle = 'rgba(20,40,42,0.5)'; ctx.fillRect(0, 0, W, H);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '56px Chewy, "Comic Sans MS", sans-serif';
-      ctx.lineWidth = 10; ctx.strokeStyle = C.ink; ctx.strokeText('Paused', W / 2, H * 0.42);
-      ctx.fillStyle = C.cat; ctx.fillText('Paused', W / 2, H * 0.42);
-      ctx.font = '22px Chewy, "Comic Sans MS", sans-serif';
-      ctx.fillStyle = C.card; ctx.fillText(usingKeys ? 'Press P to keep going' : 'Tap to keep going', W / 2, H * 0.42 + 50);
+      label('Paused', W / 2, H * 0.42, 56, C.cat);
+      label(usingKeys ? 'Press P to keep going' : 'Tap to keep going', W / 2, H * 0.42 + 50, 22, C.card);
     }
   }
 
