@@ -322,7 +322,7 @@
         headers: { ...SB_HEADERS, Prefer: 'return=representation' },
         body: JSON.stringify({ name, score })
       });
-      if (!r.ok) throw new Error(r.status);
+      if (!r.ok) throw new Error(await r.text());
       const rows = await r.json();
       mySavedId = rows[0] && rows[0].id;
       scoreSaved = true; nameInput.disabled = true;
@@ -332,8 +332,10 @@
       saveMsg.textContent = rank >= 0 ? `Saved! You're #${rank + 1}.` : 'Saved! Not in the top 10 yet.';
       document.getElementById('againBtn').focus();
     } catch (err) {
-      saveBtn.disabled = false;
-      saveMsg.textContent = "Couldn't save. Check your connection and try again.";
+      // the database caps scores at 5,000 to block fakes; retrying won't help
+      const tooHigh = /scores_score_check/.test(err.message);
+      saveBtn.disabled = tooHigh;
+      saveMsg.textContent = tooHigh ? 'That score is too high for the leaderboard (max 5,000).' : "Couldn't save. Check your connection and try again.";
     }
   });
 
