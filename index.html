@@ -556,6 +556,7 @@
     c.y = groundY - R * 0.95; c.vx = 0; c.vy = 0; c.rot = 0; c.spin = 0;
     combo = 0;
     float(c.x, c.y - R * 1.8, 'MISSED! Uh oh...', C.pee, 30);
+    teach('save', W / 2, c.y - R * 3.2, 'Tap it before it pees!');
   }
   function addCat() {
     const c = makeCat(cats.length);
