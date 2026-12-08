@@ -107,6 +107,9 @@
   .board .rk { color: #6b5f54; }
   .board .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .board .sc { font-weight: 700; }
+  .share .url { white-space: nowrap; }
+  .share summary { font-weight: 700; cursor: pointer; justify-self: center; }
+  .share .qr { display: block; width: 160px; margin: 10px auto 6px; border: 3px solid var(--ink); border-radius: 10px; }
   .save { display: grid; gap: 6px; text-align: left; }
   .save label { font-size: 14px; font-weight: 700; }
   .save .row { display: flex; gap: 8px; }
@@ -135,7 +138,7 @@
     font-family: var(--body); font-weight: 700; font-size: 14px;
     background: var(--card); color: var(--ink);
     border: 3px solid var(--ink); border-radius: 999px;
-    padding: 4px 12px; cursor: pointer;
+    min-height: 44px; padding: 0 14px; cursor: pointer;   /* 44px touch target */
   }
   /* keyboard-only hints are noise on touch screens */
   @media (hover: none), (pointer: coarse) { .fine-only { display: none !important; } }
@@ -166,6 +169,11 @@
         <h2 class="board-title">Top scores</h2>
         <ol id="boardMenu"><li class="note">Loading…</li></ol>
       </div>
+      <details class="share">
+        <summary>Share this game</summary>
+        <svg class="qr" role="img" aria-label="QR code that opens the game" viewBox="0 0 41 41" shape-rendering="crispEdges"><rect width="41" height="41" fill="#fff"/><path fill="#2a1d14" d="M4 4h7v1h-7zM13 4h3v1h-3zM22 4h3v1h-3zM27 4h1v1h-1zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM19 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h1v1h-1zM18 6h1v1h-1zM23 6h1v1h-1zM25 6h2v1h-2zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h5v1h-5zM19 7h1v1h-1zM22 7h2v1h-2zM25 7h1v1h-1zM27 7h2v1h-2zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM17 8h5v1h-5zM24 8h1v1h-1zM27 8h2v1h-2zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM15 9h4v1h-4zM23 9h1v1h-1zM26 9h1v1h-1zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h3v1h-3zM20 11h1v1h-1zM23 11h3v1h-3zM4 12h1v1h-1zM6 12h5v1h-5zM15 12h1v1h-1zM17 12h2v1h-2zM21 12h3v1h-3zM26 12h1v1h-1zM28 12h1v1h-1zM30 12h5v1h-5zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM13 13h5v1h-5zM20 13h5v1h-5zM26 13h2v1h-2zM30 13h2v1h-2zM33 13h4v1h-4zM4 14h1v1h-1zM9 14h2v1h-2zM13 14h3v1h-3zM17 14h5v1h-5zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h3v1h-3zM32 14h1v1h-1zM34 14h2v1h-2zM5 15h5v1h-5zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h3v1h-3zM19 15h4v1h-4zM24 15h1v1h-1zM27 15h3v1h-3zM32 15h5v1h-5zM4 16h2v1h-2zM7 16h2v1h-2zM10 16h3v1h-3zM14 16h1v1h-1zM16 16h1v1h-1zM18 16h3v1h-3zM23 16h4v1h-4zM29 16h1v1h-1zM31 16h3v1h-3zM35 16h2v1h-2zM4 17h4v1h-4zM11 17h1v1h-1zM13 17h3v1h-3zM17 17h1v1h-1zM19 17h1v1h-1zM21 17h2v1h-2zM25 17h1v1h-1zM27 17h1v1h-1zM30 17h2v1h-2zM33 17h4v1h-4zM4 18h1v1h-1zM7 18h2v1h-2zM10 18h3v1h-3zM14 18h8v1h-8zM24 18h1v1h-1zM29 18h2v1h-2zM32 18h2v1h-2zM35 18h1v1h-1zM4 19h1v1h-1zM11 19h2v1h-2zM14 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM25 19h2v1h-2zM28 19h7v1h-7zM6 20h2v1h-2zM10 20h3v1h-3zM15 20h7v1h-7zM26 20h1v1h-1zM29 20h1v1h-1zM31 20h2v1h-2zM36 20h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM12 21h1v1h-1zM14 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM22 21h2v1h-2zM25 21h3v1h-3zM30 21h2v1h-2zM33 21h2v1h-2zM36 21h1v1h-1zM7 22h1v1h-1zM9 22h5v1h-5zM16 22h4v1h-4zM22 22h1v1h-1zM25 22h1v1h-1zM28 22h1v1h-1zM31 22h2v1h-2zM34 22h1v1h-1zM4 23h1v1h-1zM6 23h2v1h-2zM9 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM16 23h1v1h-1zM18 23h2v1h-2zM23 23h7v1h-7zM31 23h6v1h-6zM9 24h4v1h-4zM17 24h2v1h-2zM22 24h2v1h-2zM25 24h1v1h-1zM28 24h1v1h-1zM31 24h3v1h-3zM35 24h2v1h-2zM4 25h2v1h-2zM7 25h2v1h-2zM12 25h1v1h-1zM17 25h1v1h-1zM19 25h2v1h-2zM24 25h4v1h-4zM30 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h2v1h-2zM10 26h1v1h-1zM13 26h3v1h-3zM18 26h1v1h-1zM21 26h1v1h-1zM23 26h1v1h-1zM25 26h2v1h-2zM29 26h1v1h-1zM32 26h1v1h-1zM34 26h2v1h-2zM4 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM11 27h1v1h-1zM13 27h2v1h-2zM17 27h2v1h-2zM20 27h1v1h-1zM23 27h3v1h-3zM27 27h2v1h-2zM31 27h1v1h-1zM33 27h3v1h-3zM4 28h1v1h-1zM10 28h1v1h-1zM16 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h5v1h-5zM35 28h2v1h-2zM12 29h3v1h-3zM16 29h3v1h-3zM20 29h5v1h-5zM27 29h2v1h-2zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM13 30h4v1h-4zM18 30h2v1h-2zM21 30h1v1h-1zM26 30h3v1h-3zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM15 31h3v1h-3zM19 31h5v1h-5zM27 31h2v1h-2zM32 31h4v1h-4zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h1v1h-1zM14 32h1v1h-1zM18 32h3v1h-3zM24 32h3v1h-3zM28 32h6v1h-6zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h2v1h-2zM15 33h3v1h-3zM19 33h1v1h-1zM21 33h2v1h-2zM25 33h1v1h-1zM27 33h3v1h-3zM32 33h1v1h-1zM34 33h1v1h-1zM36 33h1v1h-1zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h2v1h-2zM15 34h3v1h-3zM19 34h2v1h-2zM22 34h1v1h-1zM24 34h3v1h-3zM28 34h1v1h-1zM30 34h2v1h-2zM33 34h2v1h-2zM4 35h1v1h-1zM10 35h1v1h-1zM16 35h1v1h-1zM18 35h2v1h-2zM25 35h2v1h-2zM29 35h2v1h-2zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h1v1h-1zM14 36h3v1h-3zM19 36h3v1h-3zM24 36h1v1h-1zM26 36h4v1h-4zM31 36h1v1h-1zM35 36h1v1h-1z"/></svg>
+        <p class="sub">Scan it, or open <span class="url">darrinstern-km.github.io/whack-a-cat</span></p>
+      </details>
     </div>
   </div>
 
