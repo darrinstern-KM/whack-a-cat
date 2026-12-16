@@ -238,6 +238,7 @@
   let W = 0, H = 0, groundY = 0, R = 30;
   const NPLANTS = 3;
   let plants = [];
+  let shakeT = 0, slowT = 0;   // screen shake and a brief slow-mo on big saves
   let state = 'menu';   // menu | play | over. Each cat has its own mode: air | walk | pee
   let score = 0, combo = 0, whacks = 0, best = 0, saves = 0;
   let time = 0, overAt = 0;
@@ -611,16 +612,22 @@
   const adSafe = () => state === 'play' && cats.every(c => c.mode === 'air' && c.vy < 0);
 
   // ---------- input ----------
-  const canWhack = c => state === 'play' && c.mode !== 'pee';
+  const canWhack = c => state === 'play';   // a peeing cat can be bonked too: that's the rescue tap
   const inSwatZone = c => canWhack(c) && (c.mode === 'walk' || powered() || c.y > zoneTop());
   function whackCat(c, px, py) {
-    if (c.mode === 'walk') {
-      c.mode = 'air'; saves++; score += 3;
-      float(px, py - 30, 'Plant saved! +3', C.mint, 30);
+    let bonus = 0;
+    if (c.mode === 'walk' || c.mode === 'pee') {
+      const midPee = c.mode === 'pee';
+      c.mode = 'air'; saves++; score += midPee ? 5 : 3;
+      shakeT = midPee ? 0.3 : 0.15; slowT = midPee ? 0.2 : 0;
+      float(px, py - 30, midPee ? 'JUST IN TIME! +5' : 'Plant saved! +3', C.mint, 30);
+    } else if (c.y > groundY - R * 2.4) {
+      bonus = 2; shakeT = 0.22; slowT = 0.15;   // grazed the floor: clutch save
+      float(c.x, c.y - R * 2, 'CLUTCH! +2', C.pee, 34);
     }
     combo++; whacks++;
     const pts = (1 + Math.floor(combo / 5)) * (powered() ? 2 : 1);
-    score += pts;
+    score += pts + bonus;
     const words = ['WHACK!', 'BONK!', 'MREOW!', 'BOOP!', 'SMACK!', 'FLOOF!'];
     float(px, py, words[Math.floor(Math.random() * words.length)] + ' +' + pts, C.card, combo >= 5 ? 32 : 26);
     if (combo > 0 && combo % 10 === 0) float(W / 2, H * 0.35, combo + ' combo!', C.pee, 44);
@@ -1295,6 +1302,8 @@
   }
 
   function draw() {
+    ctx.save();
+    if (shakeT > 0 && !calm.matches) ctx.translate((Math.random() - 0.5) * shakeT * 40, (Math.random() - 0.5) * shakeT * 40);
     drawRoom();
     plants.forEach(drawPlant);
     drawZone();
@@ -1315,6 +1324,7 @@
       label(t.text, t.x, t.y, t.size, t.color);
     });
     ctx.globalAlpha = 1;
+    ctx.restore();
     drawHUD();
     if (state === 'play' && readyT > 0) label('Ready…', W / 2, H * 0.42, 56, C.pee);
     if (ad) drawAd();
@@ -1329,7 +1339,9 @@
   function frame(now) {
     const dt = Math.min(0.033, (now - last) / 1000);
     last = now;
-    if (!paused) update(dt);
+    shakeT = Math.max(0, shakeT - dt);
+    if (!paused) update(slowT > 0 && !calm.matches ? dt * 0.4 : dt);
+    slowT = Math.max(0, slowT - dt);
     draw();
     requestAnimationFrame(frame);
   }
