@@ -8,7 +8,8 @@ Keep Mr. Biscuits in the air. Don't let him near the plants.
 
 - **Tap the cat** to bonk it back into the air. Combos score more.
 - **Tap a plant** and you lose 5 points.
-- **Miss** and the cat walks over and pees on a plant. Whack it on the way to save the plant (+3).
+- **Miss** and the cat walks over and pees on a plant. Whack it on the way, or even mid-pee, to save the plant (+3, or +5 for a just-in-time rescue).
+- **Clutch save**: bonk a cat just before it hits the floor for +2, a screen shake and a beat of slow-mo.
 - One pee kills a plant. Lose all three and it's game over.
 - At 100 points a second cat (Pickles) joins, and at 300 a third (Noodle). Each one can miss and pee on its own.
 - Once a run gets long, there's a **commercial break** every minute and a half or so: Zorp the alien or Dill the pickle dances to a jingle for 5 seconds while a cat in a flying saucer lobs pickles at your screen. The game is frozen meanwhile. It only starts while every cat is on its way up, and you can skip it after a second.
