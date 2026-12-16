@@ -9,6 +9,7 @@ Keep Mr. Biscuits in the air. Don't let him near the plants.
 - **Tap the cat** to bonk it back into the air. Combos score more.
 - **Tap a plant** and you lose 5 points.
 - **Miss** and the cat walks over and pees on a plant. Whack it on the way, or even mid-pee, to save the plant (+3, or +5 for a just-in-time rescue).
+- **Fever**: land 10 bonks in a row and the room heats up. Cats trail flames and every bonk is worth +1 more, until you miss.
 - **Clutch save**: bonk a cat just before it hits the floor for +2, a screen shake and a beat of slow-mo.
 - One pee kills a plant. Lose all three and it's game over.
 - At 100 points a second cat (Pickles) joins, and at 300 a third (Noodle). Each one can miss and pee on its own.

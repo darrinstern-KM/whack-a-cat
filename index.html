@@ -238,6 +238,8 @@
   let W = 0, H = 0, groundY = 0, R = 30;
   const NPLANTS = 3;
   let plants = [];
+  const FEVER_AT = 10, fever = () => state === 'play' && combo >= FEVER_AT;   // a 10-hit streak sets the cats on fire
+  let wasFever = false;
   let shakeT = 0, slowT = 0;   // screen shake and a brief slow-mo on big saves
   let state = 'menu';   // menu | play | over. Each cat has its own mode: air | walk | pee
   let score = 0, combo = 0, whacks = 0, best = 0, saves = 0;
@@ -627,10 +629,12 @@
     }
     combo++; whacks++;
     const pts = (1 + Math.floor(combo / 5)) * (powered() ? 2 : 1);
-    score += pts + bonus;
+    const hot = fever() ? 1 : 0;   // fever: every bonk is worth one more
+    score += pts + bonus + hot;
     const words = ['WHACK!', 'BONK!', 'MREOW!', 'BOOP!', 'SMACK!', 'FLOOF!'];
     float(px, py, words[Math.floor(Math.random() * words.length)] + ' +' + pts, C.card, combo >= 5 ? 32 : 26);
-    if (combo > 0 && combo % 10 === 0) float(W / 2, H * 0.35, combo + ' combo!', C.pee, 44);
+    if (combo === FEVER_AT) { float(W / 2, H * 0.35, 'FEVER! +1 every bonk', C.bad, 46); shakeT = 0.3; }
+    else if (combo > FEVER_AT && combo % 10 === 0) float(W / 2, H * 0.35, combo + ' combo!', C.pee, 44);
     launch(c, px);
     meow();
   }
@@ -860,6 +864,15 @@
 
     if (state === 'play' && cats.length <= CAT_AT.length && score >= CAT_AT[cats.length - 1]) addCat();
     for (const c of cats.slice()) updateCat(c, dt);
+    if (fever()) {
+      // flame trail behind every airborne cat
+      for (const c of cats) if (c.mode === 'air' && Math.random() < (calm.matches ? 0.1 : 0.8)) {
+        parts.push({ x: c.x + (Math.random() - 0.5) * R, y: c.y + R * 0.4, vx: (Math.random() - 0.5) * 60, vy: 60 + Math.random() * 80,
+          life: 0.35 + Math.random() * 0.3, size: 4 + Math.random() * 6, color: ['#ff5a2c', '#ff9a2c', '#ffd23c'][Math.floor(Math.random() * 3)] });
+      }
+    }
+    if (wasFever && !fever() && state === 'play') float(W / 2, H * 0.35, 'Fever over', C.card, 30);
+    wasFever = fever();
 
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
@@ -1264,7 +1277,7 @@
     outline('plants ' + alive + '/' + NPLANTS, pad, pad + 50, 22, alive === 1 ? C.bad : C.card);
     outline('best ' + best, pad, pad + 76, 20, C.pee);
     let ly = pad + 100;
-    if (combo >= 2) { outline('combo x' + combo, pad, ly, 22, C.mint); ly += 26; }
+    if (combo >= 2) { outline((fever() ? 'FEVER x' : 'combo x') + combo, pad, ly, fever() ? 26 : 22, fever() ? C.bad : C.mint); ly += 26; }
     const nextAt = CAT_AT[cats.length - 1];
     outline(cats.length + (cats.length === 1 ? ' cat' : ' cats') + (nextAt ? ' · next at ' + nextAt : ''), pad, ly, 18, C.card);
     if (powered()) {
@@ -1305,6 +1318,7 @@
     ctx.save();
     if (shakeT > 0 && !calm.matches) ctx.translate((Math.random() - 0.5) * shakeT * 40, (Math.random() - 0.5) * shakeT * 40);
     drawRoom();
+    if (fever()) { ctx.fillStyle = `rgba(255,90,44,${0.1 + (calm.matches ? 0 : 0.06 * Math.sin(time * 8))})`; ctx.fillRect(0, 0, W, H); }
     plants.forEach(drawPlant);
     drawZone();
     cats.forEach(drawPee);
