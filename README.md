@@ -29,3 +29,7 @@ Keep Mr. Biscuits in the air. Don't let him near the plants.
 | `Space` / `Enter` on the menu | Start or play again |
 
 Works with mouse, touch or keyboard. It's a single `index.html` with no dependencies, so you can also just download it and open it in a browser.
+
+## Ideas and forks
+
+Suggest improvements in [Issues](https://github.com/darrinstern-KM/whack-a-cat/issues). Forks are welcome (MIT license). If you fork, point the leaderboard in `index.html` at your own Supabase project.
